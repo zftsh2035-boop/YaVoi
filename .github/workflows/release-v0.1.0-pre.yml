@@ -1,0 +1,79 @@
+name: Publish v0.1.0-pre
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-v0.1.0-pre.yml
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download successful CI artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 33305009082 \
+            --repo "$GITHUB_REPOSITORY" \
+            --name YaVoi-debug-apk \
+            --dir artifact
+
+          apk_path="$(find artifact -type f -name '*.apk' -print -quit)"
+          test -n "$apk_path"
+          cp "$apk_path" YaVoi-v0.1.0-pre.apk
+
+      - name: Verify APK and write checksum
+        run: |
+          printf '%s  %s\n' \
+            '5b48069923eeadf6f2740165285c7c41247d3059bcf947cc3865a711e54f7c3f' \
+            'YaVoi-v0.1.0-pre.apk' > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Write release notes
+        run: |
+          cat > RELEASE_NOTES.md <<'EOF'
+          Experimental first build of YaVoi: a standalone Xposed module for Vector/LSPosed that adds Yandex voice-over translation to the stock Google Play YouTube app.
+
+          Primary target: YouTube 21.34.243.
+          The module does not patch, replace, resign, or downgrade YouTube.
+
+          Install the APK normally, enable YaVoi in Vector, set its scope to YouTube only, then force-stop and reopen YouTube (or reboot). Open a regular video and look for the translation button near fullscreen.
+
+          This is a prerelease. The build and APK structure passed CI, but hook resolution still needs real-device testing and may be affected by YouTube A/B layouts. If YouTube crashes, disable YaVoi in Vector and attach the Vector/Xposed log to an issue.
+
+          APK SHA-256:
+          5b48069923eeadf6f2740165285c7c41247d3059bcf947cc3865a711e54f7c3f
+          EOF
+
+      - name: Create or update GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v0.1.0-pre
+          TARGET_SHA: 7d44b5564f024de106fec7e2a003153e994ec695
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              YaVoi-v0.1.0-pre.apk SHA256SUMS.txt \
+              --clobber \
+              --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" \
+              --title "YaVoi v0.1.0-pre" \
+              --notes-file RELEASE_NOTES.md \
+              --prerelease \
+              --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" \
+              YaVoi-v0.1.0-pre.apk SHA256SUMS.txt \
+              --target "$TARGET_SHA" \
+              --title "YaVoi v0.1.0-pre" \
+              --notes-file RELEASE_NOTES.md \
+              --prerelease \
+              --repo "$GITHUB_REPOSITORY"
+          fi
