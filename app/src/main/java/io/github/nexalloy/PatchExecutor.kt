@@ -98,7 +98,10 @@ interface IHook {
 
 @Suppress("UNCHECKED_CAST")
 class SharedPrefCache(app: Application) : DexKitCacheBridge.Cache {
-    val pref = app.getSharedPreferences("xpmorphe", MODE_PRIVATE)!!
+    // The preferences belong to the host app. A fixed name makes every NexAlloy-derived module
+    // scoped to YouTube overwrite the same DexKit descriptors. Namespace it so YaVoi can safely
+    // coexist with ReVancedXposed/NexAlloy in the same YouTube process.
+    val pref = app.getSharedPreferences("xpmorphe.${BuildConfig.APPLICATION_ID}", MODE_PRIVATE)!!
     private val map = mutableMapOf<String, String>().apply {
         putAll(pref.all as Map<String, String>)
     }
@@ -163,7 +166,7 @@ class PatchExecutor(val appContext: Application, val lpparam: LoadPackageParam) 
     private var dexkit = run {
         System.loadLibrary("dexkit")
         DexKitCacheBridge.init(cache)
-        DexKitCacheBridge.create("", lpparam.appInfo.sourceDir)
+        DexKitCacheBridge.create(BuildConfig.APPLICATION_ID, lpparam.appInfo.sourceDir)
     }
 
     fun applyPatches(patches: Array<Patch>) {
@@ -253,7 +256,8 @@ class PatchExecutor(val appContext: Application, val lpparam: LoadPackageParam) 
         patches.forEach { hook ->
             if (appliedPatches.contains(hook)) return@forEach
             runCatching { (hook.run(this)) }.onFailure { err ->
-                throw DependedHookFailedException(hook.name, err)
+                val hookLabel = hook.name.ifBlank { hook.description.ifBlank { "unnamed hook" } }
+                throw DependedHookFailedException(hookLabel, err)
             }.onSuccess {
                 appliedPatches.add(hook)
             }
@@ -363,15 +367,18 @@ class PatchExecutor(val appContext: Application, val lpparam: LoadPackageParam) 
 
     private inline fun getDexClass(
         key: String, crossinline findFunc: DexKitBridge.() -> ClassData
-    ): DexClass = dexkit.getClassDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })!!
+    ): DexClass = dexkit.getClassDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
+        ?: error("Fingerprint $key did not resolve a class")
 
     private inline fun getDexMethod(
         key: String, crossinline findFunc: DexKitBridge.() -> MethodData
-    ): DexMethod = dexkit.getMethodDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })!!
+    ): DexMethod = dexkit.getMethodDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
+        ?: error("Fingerprint $key did not resolve a method")
 
     private inline fun getDexField(
         key: String, crossinline findFunc: DexKitBridge.() -> FieldData
-    ): DexField = dexkit.getFieldDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })!!
+    ): DexField = dexkit.getFieldDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
+        ?: error("Fingerprint $key did not resolve a field")
 
     private inline fun getDexMethods(
         key: String, crossinline findFunc: DexKitBridge.() -> List<MethodData>

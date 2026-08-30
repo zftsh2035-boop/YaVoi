@@ -8,7 +8,7 @@ loads it into the YouTube process after Zygote starts the app.
 
 ## Status
 
-- Module version: `0.1.0-pre`
+- Module version: `0.1.1-pre`
 - Minimum Android version: 8.1 (API 27)
 - Xposed API: legacy API 93, compatible with Vector API 100
 - Primary target: YouTube `21.34.243` (experimental upstream support)
@@ -17,6 +17,9 @@ loads it into the YouTube process after Zygote starts the app.
 This is an experimental first build. It compiles as an installable Xposed module; the focused
 fingerprint test for `21.34.243` is included in the repository, but a real-device test is still
 required because YouTube A/B layouts can differ even between installations of the same version.
+
+`0.1.1-pre` updates active-video detection for the method shape observed on stock YouTube
+`21.34.243` and isolates YaVoi's DexKit cache from other NexAlloy-derived modules.
 
 ## Installation
 

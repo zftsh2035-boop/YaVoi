@@ -1,40 +1,22 @@
 package io.github.nexalloy.morphe.youtube.video.videoid
 
-import io.github.nexalloy.morphe.AccessFlags
-import io.github.nexalloy.morphe.Fingerprint
-import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
-import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
-import io.github.nexalloy.morphe.Opcode
 import io.github.nexalloy.morphe.findMethodDirect
-import io.github.nexalloy.morphe.literal
-import io.github.nexalloy.morphe.methodCall
-import io.github.nexalloy.morphe.opcode
 
-/** Runtime translation of Morphe's current YouTube 21.34-compatible fingerprint. */
-private object VideoIdParentFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "[L",
-    parameters = listOf("L"),
-    filters = listOf(literal(524288L)),
-)
-
-internal object VideoIdFingerprint : Fingerprint(
-    classFingerprint = VideoIdParentFingerprint,
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "V",
-    parameters = listOf("L"),
-    filters = listOf(
-        methodCall(opcode = Opcode.INVOKE_INTERFACE, returnType = "Ljava/lang/String;"),
-        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-        methodCall(
-            smali = "Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
-            location = MatchAfterWithin(6),
-        ),
-        opcode(Opcode.RETURN_VOID, location = MatchAfterImmediately()),
-    ),
-)
-
-val videoIdFingerprint = findMethodDirect { VideoIdFingerprint.run() }
+/**
+ * Resolves the player-response path that exposes the active video id.
+ *
+ * The previous structural fingerprint expected an older one-argument void method. YouTube
+ * 21.34.243 instead resolves this path to a two-argument method returning a builder/model. The
+ * diagnostic string is stable across both shapes and is also used by NexAlloy's working runtime
+ * fingerprint.
+ */
+val videoIdFingerprint = findMethodDirect {
+    findMethod {
+        matcher {
+            addEqString("Null initialPlayabilityStatus")
+        }
+    }.single()
+}
 
 val PlayerResponseModel_getVideoId = findMethodDirect {
     videoIdFingerprint().let { method ->

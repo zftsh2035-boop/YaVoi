@@ -26,8 +26,8 @@ android {
 
     defaultConfig {
         applicationId = "app.ytvot.vector"
-        versionCode = 1
-        versionName = "0.1.0-pre"
+        versionCode = 2
+        versionName = "0.1.1-pre"
         val patchVersion = Properties().apply {
             rootProject.file("morphe-patches/gradle.properties").inputStream().use { load(it) }
         }["version"]
