@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">YaVoi</string>
+    <string name="application_name">YouTube</string>
+    <string name="morphe_settings">Morphe</string>
+    <string name="app_description">Standalone Yandex voice-over translation module for the stock YouTube app.</string>
+    <string name="app_launcher_name">YaVoi</string>
+    <string name="check_for_update_title">Version information</string>
+    <string name="patch_selection">Module features</string>
+    <string name="force_stop_to_apply_summary">Force-stop YouTube after changing this setting.</string>
+    <string name="about_title">About</string>
+    <string name="open_source_license">Open-source licenses</string>
+    <string name="hide_icon_title">Hide icon from launcher</string>
+    <string name="hide_icon_summary">You must also disable \"Force apps to show launcher icons\" in LSPosed Manager.</string>
+    <string name="faq_title">Usage instructions</string>
+    <string name="disable_auto_check_update_title">Disable auto update check</string>
+    <string name="module_not_activated_summary">Enable YaVoi in Vector and select YouTube as its scope.</string>
+    <string name="slogan_summary">Adds Yandex voice-over translation to the original YouTube app without modifying or downgrading it.\n\nTap the translation button in the player; long-press it for audio options.</string>
+</resources>
